@@ -1,0 +1,52 @@
+---
+name: make-feature-demo
+description: Make a narrated MP4 demo video plus written step-by-step guide of a product feature for the sales team. Use when someone says "make a demo/video of feature X", "record how feature X works", or gives a feature name and the page/URL where it lives.
+---
+
+# Make a feature demo (video + written steps)
+
+Goal: the user only tells you **which feature** and **where it lives (URL / page)**. You do everything else and hand back a shareable demo.
+
+## 1. Gather inputs (ask only what is missing)
+- Feature name and what it does, in one sentence (the sales pitch).
+- URL where to start, and whether login is needed.
+- Audience (default: sales team, non-technical, benefit-first wording).
+
+## 2. One-time setup (skip if `node_modules` exists)
+```bash
+cd "${CLAUDE_PLUGIN_ROOT:-$(git rev-parse --show-toplevel)}/skills/make-feature-demo/scripts"
+npm install && npx playwright install chromium
+```
+Needs Node 18+. Voice-over uses macOS `say`; on other systems the video is silent and the written steps still work (tell the user).
+
+## 3. Login (only if needed)
+Never ask for or type passwords yourself. Set `"userDataDir": "./demo-profile"` and `"headless": false` in the storyboard, run a 1-step storyboard that just opens the URL, and ask the user to sign in in that window. The session is saved in `demo-profile`, so later runs reuse it. Do not commit `demo-profile`.
+
+## 4. Explore, then write the storyboard
+Open the page (browser tools or Playwright) and work out the real click path with stable selectors (`text=...`, `[data-testid=...]`, roles). Keep it to 4-10 steps, one idea per step. Write a `storyboard.json`:
+```json
+{
+  "title": "Bulk SMS scheduling",
+  "voice": "Samantha",
+  "steps": [
+    {"goto": "https://app.example.com/campaigns", "caption": "Open Campaigns", "narration": "Start from the Campaigns page."},
+    {"target": "text=Schedule", "click": true, "caption": "Click Schedule", "narration": "Click Schedule to pick when the message goes out.", "zoom": 1.4},
+    {"target": "input[name=date]", "type": {"text": "2026-12-25"}, "caption": "Pick a date", "narration": "Choose any date and time."}
+  ]
+}
+```
+Step fields: `goto`, `target` (element to highlight and zoom into), `click` (true = click target), `type` ({selector?, text}), `press`, `scroll`, `wait`, `settle`, `zoom`, `caption` (on-screen, short), `narration` (spoken, one friendly sentence). The action runs after the step's screenshot, so each step shows the state before it.
+
+Writing rules: lead with what the customer gains, not UI trivia; captions under ~8 words; narration conversational; no internal jargon.
+
+## 5. Build
+```bash
+node make-demo.mjs storyboard.json ./demo-output
+```
+Outputs `demo.mp4` (cursor, highlight, zoom, caption, voice-over), `steps.md`, `index.html`, `step-XX.png`.
+
+## 6. Check before handing over
+Open a few `step-XX.png` and confirm the right element is highlighted and no private data (emails, phone numbers, keys, customer names) is visible. If something is wrong, fix the storyboard and rebuild. Never hand over an unchecked video.
+
+## 7. Deliver
+Tell the user where `demo-output/` is, and suggest sharing `demo.mp4` (Drive/Slack) or `index.html`. Show the `steps.md` text so they can paste it in an email or doc.

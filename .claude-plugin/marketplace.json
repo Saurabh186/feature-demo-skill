@@ -1,0 +1,7 @@
+{
+  "name": "feature-demo-marketplace",
+  "owner": { "name": "Saurabh186" },
+  "plugins": [
+    { "name": "feature-demo", "source": "./", "description": "Make a narrated MP4 demo + written steps of any web feature" }
+  ]
+}

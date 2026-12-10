@@ -1,0 +1,6 @@
+{
+  "name": "feature-demo",
+  "description": "Ask Claude to record a voice-over MP4 demo + written steps of a product feature for the sales team.",
+  "version": "0.1.0",
+  "author": { "name": "Saurabh186" }
+}
