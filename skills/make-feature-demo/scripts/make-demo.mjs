@@ -51,13 +51,18 @@ const audioDuration = (f) => {
 
 const launchOpts = { headless: sb.headless ?? true };
 let browser, context;
-if (sb.userDataDir) {
+if (sb.cdpUrl) {
+  // Attach to an already-running, already-signed-in Chromium (see launch-browser.mjs).
+  browser = await chromium.connectOverCDP(sb.cdpUrl);
+  context = browser.contexts()[0] || (await browser.newContext());
+} else if (sb.userDataDir) {
   context = await chromium.launchPersistentContext(path.resolve(sb.userDataDir), { ...launchOpts, viewport: { width: W, height: H } });
 } else {
   browser = await chromium.launch(launchOpts);
   context = await browser.newContext({ viewport: { width: W, height: H }, storageState: sb.storageState ? path.resolve(sb.storageState) : undefined });
 }
-const page = context.pages()[0] || (await context.newPage());
+const page = sb.cdpUrl ? await context.newPage() : context.pages()[0] || (await context.newPage());
+if (sb.cdpUrl) await page.setViewportSize({ width: W, height: H });
 
 const clips = [];
 const md = [`# ${sb.title || "Feature demo"}\n`];
@@ -73,6 +78,7 @@ for (let i = 0; i < total; i++) {
     const b = await loc.boundingBox();
     if (b) { rect = { x: b.x, y: b.y, w: b.width, h: b.height }; await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 }); }
   }
+  if (s.clickFirst && loc) { await loc.click(); await page.waitForTimeout(s.settle ?? 2500); }
   if (s.scroll) { await page.mouse.wheel(0, s.scroll); await page.waitForTimeout(600); }
   await page.evaluate(overlayJS, { caption: s.caption, rect, n, total });
   const png = path.join(out, `step-${id}.png`);
@@ -104,12 +110,12 @@ for (let i = 0; i < total; i++) {
   md.push(`## Step ${n}${s.caption ? `: ${s.caption}` : ""}\n\n![step ${n}](step-${id}.png)\n\n${s.narration ? `_${s.narration}_\n` : ""}`);
 
   // perform the action AFTER the screenshot so the clip shows "before"
-  if (s.click) { await page.locator(s.click === true ? s.target : s.click).first().click(); await page.waitForTimeout(s.settle ?? 1200); }
+  if (s.click && !s.clickFirst) { await page.locator(s.click === true ? s.target : s.click).first().click(); await page.waitForTimeout(s.settle ?? 1200); }
   if (s.type) { await page.locator(s.type.selector || s.target).first().fill(s.type.text); await page.waitForTimeout(500); }
   if (s.press) { await page.keyboard.press(s.press); await page.waitForTimeout(s.settle ?? 800); }
   if (s.wait) await page.waitForTimeout(s.wait);
 }
-await context.close(); if (browser) await browser.close();
+if (sb.cdpUrl) await page.close(); else { await context.close(); if (browser) await browser.close(); }
 
 const list = path.join(out, "clips.txt");
 fs.writeFileSync(list, clips.map((c) => `file '${c}'`).join("\n"));
@@ -120,4 +126,6 @@ for (const f of fs.readdirSync(out)) if (f.endsWith(".aiff")) fs.unlinkSync(path
 fs.writeFileSync(path.join(out, "steps.md"), md.join("\n"));
 const esc = (t = "") => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 fs.writeFileSync(path.join(out, "index.html"), `<!doctype html><meta charset=utf-8><title>${esc(sb.title)}</title><style>body{font-family:system-ui;max-width:900px;margin:32px auto;padding:0 16px}video,img{width:100%;border-radius:10px}h2{margin-top:32px}</style><h1>${esc(sb.title)}</h1><video src="demo.mp4" controls></video>${sb.steps.map((s, i) => `<h2>Step ${i + 1}: ${esc(s.caption)}</h2><img src="step-${String(i + 1).padStart(2, "0")}.png"><p>${esc(s.narration)}</p>`).join("")}`);
+process.on("exit", () => {});
 console.log(`Done: ${path.join(out, "demo.mp4")}${hasSay ? "" : " (no voice-over: macOS 'say' not found)"}`);
+process.exit(0); // CDP connection would otherwise keep Node alive

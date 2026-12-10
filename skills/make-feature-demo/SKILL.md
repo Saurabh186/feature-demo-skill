@@ -20,7 +20,11 @@ npm install && npx playwright install chromium
 Needs Node 18+. Voice-over uses macOS `say`; on other systems the video is silent and the written steps still work (tell the user).
 
 ## 3. Login (only if needed)
-Never ask for or type passwords yourself. Set `"userDataDir": "./demo-profile"` and `"headless": false` in the storyboard, run a 1-step storyboard that just opens the URL, and ask the user to sign in in that window. The session is saved in `demo-profile`, so later runs reuse it. Do not commit `demo-profile`.
+Never ask for or type passwords yourself. Many apps keep login only in session cookies, so the browser must stay open. Run:
+```bash
+node launch-browser.mjs "<start url>" ./demo-profile 9222
+```
+A visible Chromium opens. Ask the user to sign in there and **keep the window open**, then confirm. Put `"cdpUrl": "http://localhost:9222"` in the storyboard; `make-demo.mjs` attaches to that signed-in browser. Close it when done; do not commit `demo-profile`. (If the app uses persistent cookies, `"userDataDir"` also works.)
 
 ## 4. Explore, then write the storyboard
 Open the page (browser tools or Playwright) and work out the real click path with stable selectors (`text=...`, `[data-testid=...]`, roles). Keep it to 4-10 steps, one idea per step. Write a `storyboard.json`:
@@ -35,7 +39,7 @@ Open the page (browser tools or Playwright) and work out the real click path wit
   ]
 }
 ```
-Step fields: `goto`, `target` (element to highlight and zoom into), `click` (true = click target), `type` ({selector?, text}), `press`, `scroll`, `wait`, `settle`, `zoom`, `caption` (on-screen, short), `narration` (spoken, one friendly sentence). The action runs after the step's screenshot, so each step shows the state before it.
+Step fields: `goto`, `target` (element to highlight and zoom into), `click` (true = click target), `clickFirst` (click before the screenshot, so the shot shows the page you land on; use for navigation), `type` ({selector?, text}), `press`, `scroll`, `wait`, `settle`, `zoom`, `caption` (on-screen, short), `narration` (spoken, one friendly sentence). The action runs after the step's screenshot, so each step shows the state before it.
 
 Writing rules: lead with what the customer gains, not UI trivia; captions under ~8 words; narration conversational; no internal jargon.
 
