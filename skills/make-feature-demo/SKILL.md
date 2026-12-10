@@ -41,6 +41,10 @@ Open the page (browser tools or Playwright) and work out the real click path wit
 ```
 Step fields: `goto`, `target` (element to highlight and zoom into), `click` (true = click target), `clickFirst` (click before the screenshot, so the shot shows the page you land on; use for navigation), `type` ({selector?, text}), `press`, `scroll`, `wait`, `settle`, `zoom`, `caption` (on-screen, short), `narration` (spoken, one friendly sentence). The action runs after the step's screenshot, so each step shows the state before it.
 
+More step fields: `navClick` (click a nav link first, then `target` is the content element to zoom into; best for sidebar apps), `details` + `detailsTitle` (+ `detailsPos`: "right" default or "bottom": a white card with bullet points shown next to the zoomed area, use for every important screen), `blur` (selectors to blur in the screenshot, e.g. other people's emails/names), `highlight: false` (skip the ring when the clicked element disappears), `slide` ({kicker,title,bullets}: full-screen title / use-case / recap slide). Top-level `hide`: selectors to remove from every page (chat widgets, cookie banners).
+
+Structure for a full feature video: title slide, then one step per screen (caption + 3-5 `details` bullets + narration that explains each field), then a "Use cases" slide and a recap slide. Only state facts you read on screen; mark use cases as examples.
+
 Writing rules: lead with what the customer gains, not UI trivia; captions under ~8 words; narration conversational; no internal jargon.
 
 ## 5. Build

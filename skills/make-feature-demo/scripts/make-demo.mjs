@@ -18,7 +18,7 @@ const W = sb.viewport?.width ?? 1280, H = sb.viewport?.height ?? 720, FPS = 30;
 const hasSay = spawnSync("which", ["say"]).status === 0;
 const voice = sb.voice || "Samantha";
 
-const overlayJS = ({ caption, rect, n, total }) => {
+const overlayJS = ({ caption, rect, n, total, details, detailsTitle, detailsPos }) => {
   document.getElementById("__demo")?.remove();
   const root = document.createElement("div");
   root.id = "__demo";
@@ -31,6 +31,17 @@ const overlayJS = ({ caption, rect, n, total }) => {
     c.style.cssText = `position:fixed;left:${rect.x + rect.w / 2}px;top:${rect.y + rect.h / 2}px;width:22px;height:22px;transform:translate(-3px,-2px)`;
     c.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 2l7 19 3-8 8-3z" fill="#111" stroke="#fff" stroke-width="1.5"/></svg>';
     root.appendChild(c);
+  }
+  if (details && details.length) {
+    const d = document.createElement("div");
+    const pos = detailsPos === "bottom" ? "left:50%;bottom:110px;transform:translateX(-50%);width:78%" : "right:22px;top:88px;width:360px";
+    d.style.cssText = `position:fixed;${pos};background:#fff;color:#111827;border:2px solid #6d5efc;border-radius:14px;padding:14px 18px;font-size:16px;line-height:1.4;box-shadow:0 10px 34px rgba(0,0,0,.28)`;
+    const h = document.createElement("div");
+    h.style.cssText = "font-weight:700;color:#6d5efc;margin-bottom:6px;font-size:15px;text-transform:uppercase;letter-spacing:.04em";
+    h.textContent = detailsTitle || "Details";
+    d.appendChild(h);
+    for (const t of details) { const li = document.createElement("div"); li.style.cssText = "padding:3px 0 3px 14px;position:relative"; li.innerHTML = '<span style="position:absolute;left:0;color:#6d5efc">&#9679;</span>'; li.appendChild(document.createTextNode(t)); d.appendChild(li); }
+    root.appendChild(d);
   }
   if (caption) {
     const b = document.createElement("div");
@@ -69,21 +80,35 @@ const md = [`# ${sb.title || "Feature demo"}\n`];
 const total = sb.steps.length;
 for (let i = 0; i < total; i++) {
   const s = sb.steps[i], n = i + 1, id = String(n).padStart(2, "0");
-  if (s.goto) { await page.goto(s.goto, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(s.settle ?? 1200); }
-  let rect = null, loc = null;
-  if (s.target) {
-    loc = page.locator(s.target).first();
-    await loc.waitFor({ state: "visible", timeout: 15000 });
-    await loc.scrollIntoViewIfNeeded();
-    const b = await loc.boundingBox();
-    if (b) { rect = { x: b.x, y: b.y, w: b.width, h: b.height }; await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 }); }
-  }
-  if (s.clickFirst && loc) { await loc.click(); await page.waitForTimeout(s.settle ?? 2500); }
-  if (s.scroll) { await page.mouse.wheel(0, s.scroll); await page.waitForTimeout(600); }
-  await page.evaluate(overlayJS, { caption: s.caption, rect, n, total });
   const png = path.join(out, `step-${id}.png`);
-  await page.screenshot({ path: png });
-  await page.evaluate(() => document.getElementById("__demo")?.remove());
+  let rect = null, loc = null;
+  if (s.slide) {
+    const sp = await context.newPage();
+    await sp.setViewportSize({ width: W, height: H });
+    const esc2 = (t = "") => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    await sp.setContent(`<body style="margin:0;width:${W}px;height:${H}px;display:flex;flex-direction:column;justify-content:center;padding:0 90px;box-sizing:border-box;background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;font-family:-apple-system,Segoe UI,Roboto,sans-serif"><div style="font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:#a5b4fc;margin-bottom:14px">${esc2(s.slide.kicker || "")}</div><div style="font-size:52px;font-weight:800;line-height:1.1;margin-bottom:28px">${esc2(s.slide.title)}</div>${(s.slide.bullets || []).map((b) => `<div style="font-size:26px;line-height:1.35;margin:8px 0;padding-left:34px;position:relative"><span style="position:absolute;left:0;color:#a5b4fc">&#10003;</span>${esc2(b)}</div>`).join("")}</body>`);
+    await sp.screenshot({ path: png });
+    await sp.close();
+  } else {
+    if (s.goto) { await page.goto(s.goto, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(s.settle ?? 1200); }
+      if (s.navClick) { await page.locator(s.navClick).first().click(); await page.waitForTimeout(s.settle ?? 2500); }
+    if (s.target) {
+      loc = page.locator(s.target).first();
+      await loc.waitFor({ state: "visible", timeout: 15000 });
+      await loc.scrollIntoViewIfNeeded();
+      const b = await loc.boundingBox();
+      if (b) { rect = { x: b.x, y: b.y, w: b.width, h: b.height }; await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 }); }
+    }
+    if (s.clickFirst && loc) { await loc.click(); await page.waitForTimeout(s.settle ?? 2500); }
+    if (s.scroll) { await page.mouse.wheel(0, s.scroll); await page.waitForTimeout(600); }
+    if (sb.hide?.length) await page.addStyleTag({ content: sb.hide.map((x) => `${x}{display:none!important}`).join("") }).catch(() => {});
+    if (s.highlight === false) rect = null;
+    for (const sel of s.blur || []) await page.locator(sel).evaluateAll((els) => els.forEach((e) => (e.style.filter = "blur(7px)"))).catch(() => {});
+    await page.evaluate(overlayJS, { caption: s.caption, rect, n, total, details: s.details, detailsTitle: s.detailsTitle, detailsPos: s.detailsPos });
+    await page.screenshot({ path: png });
+    await page.evaluate(() => document.getElementById("__demo")?.remove());
+
+  }
 
   // narration
   const text = s.narration || s.caption || "";
@@ -98,8 +123,12 @@ for (let i = 0; i < total; i++) {
 
   // clip: slow zoom toward the target
   const frames = Math.round(dur * FPS);
-  const cx = rect ? Math.round((rect.x + rect.w / 2) * 2) : W, cy = rect ? Math.round((rect.y + rect.h / 2) * 2) : H;
-  const zmax = rect ? (s.zoom ?? 1.35) : 1.0;
+  let tcx = rect ? rect.x + rect.w / 2 : W / 2, tcy = rect ? rect.y + rect.h / 2 : H / 2;
+  if (s.details?.length) { // keep the details card inside the zoomed view
+    if (s.detailsPos === "bottom") tcy = (tcy + (H - 150)) / 2; else { tcx = (tcx + (W - 190)) / 2; tcy = (tcy + 260) / 2; }
+  }
+  const cx = Math.round(tcx * 2), cy = Math.round(tcy * 2);
+  const zmax = rect ? (s.zoom ?? 1.2) : 1.0;
   const zp = `zoompan=z='min(1+(${zmax}-1)*on/${frames},${zmax})':x='max(0,min(iw-iw/zoom,${cx}-iw/zoom/2))':y='max(0,min(ih-ih/zoom,${cy}-ih/zoom/2))':d=${frames}:s=${W}x${H}:fps=${FPS}`;
   const clip = path.join(out, `clip-${id}.mp4`);
   const args = ["-loop", "1", "-t", String(dur), "-i", png];
