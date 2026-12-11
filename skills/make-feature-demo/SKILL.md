@@ -94,4 +94,4 @@ node make-doc.mjs demo-output/feature-doc.md "demo-output/<Feature>-feature-guid
 It embeds the screenshots and keeps headings, bullets, numbered lists and bold/italic. Check the result (page count, images present; open or render it if LibreOffice is available). Do not hand over only the `.md`.
 
 ## 9. Deliver
-Tell the user where `demo-output/` is: `demo.mp4` to share, the **Word guide `<Feature>-feature-guide.docx`** (with use cases; `feature-doc.md` is its source), `index.html` as a one-page view. Give a 5-line summary of the feature and list anything you blurred, skipped, are unsure about (e.g. \"coming soon\" items), and **every test record you created** (so the user can remove it).
+Tell the user where `demo-output/` is: `demo.mp4` to share, the **Word guide `<Feature>-feature-guide.docx`** (with use cases; `feature-doc.md` is its source), `index.html` as a one-page view. Give a 5-line summary of the feature and list anything you blurred, skipped, are unsure about (e.g. "coming soon" items), and **every test record you created** (so the user can remove it).
