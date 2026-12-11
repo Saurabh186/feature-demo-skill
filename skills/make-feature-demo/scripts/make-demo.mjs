@@ -228,6 +228,7 @@ for (let i = 0; i < total; i++) {
       const tl = s.type.selector ? page.locator(s.type.selector).first() : loc;
       if (s.type.selector) { rect = await aim(tl); await show(s.caption, false); }
       await page.mouse.click(pos.x, pos.y);
+      if (s.type.clear) await tl.fill("");
       await tl.pressSequentially(s.type.text, { delay: s.type.delay ?? 85 });
       if (s.type.enter) { await sleep(300); await page.keyboard.press("Enter"); }
     } else if (s.select) {
