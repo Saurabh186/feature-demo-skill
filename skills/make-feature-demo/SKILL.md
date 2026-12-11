@@ -66,6 +66,15 @@ The audience has never seen the feature. Every explanation needs a matching visu
 - Blur private data (other people's names/emails, keys, balances); skip pages that are mostly private.
 - Never guess. If you did not see it on screen, do not claim it. Mark use cases as examples.
 
+### Lessons from real runs (follow these)
+- **Explore carefully: some wizards create a record on the very first step** (e.g. typing a name and clicking Continue already saves it). Walk a creating flow **once**, note exactly what got created, and reuse that record in the video (open it and continue from the next step). In the video, stop before the step that would create *another* record, and say so in the narration. Never run the same creating flow twice.
+- **Keep a log of everything created** (name, address, where) and list it for the user at delivery so they can remove it. Never delete anything yourself.
+- **Check labels like "coming soon", "beta", "preview", placeholder URLs.** Do not present such things as available features in the narration, details cards or the doc; mention them as "coming soon" or leave them out, and flag them to the user.
+- **The sign-in browser must stay open.** Session-cookie logins vanish when the browser closes, so keep the `launch-browser.mjs` window open until the video is built. If `curl http://localhost:9222/json/version` fails, relaunch it and ask the user to sign in again.
+- A full run takes several minutes (about 1 minute of build per minute of video). Run it in the background and wait for the completion notice; on macOS there is no `timeout` command. Use `sed` only with `-i ''` on macOS, or edit files with Python.
+- Aim for a tour of 4-8 minutes. If the feature is large, make two videos: (1) a live workflow with sample data, (2) a feature tour. Do not film Developers/API-reference style sections unless asked, and skip any section the user excludes.
+- Sample data should be realistic but clearly fake (names like "Sales Follow-up Assistant", addresses like `sales-demo@...`, example.com URLs). Do not submit forms that would send mail, spend money or notify real people unless the user explicitly asked.
+
 ## 6. Build
 ```bash
 node make-demo.mjs storyboard.json ./demo-output
@@ -85,4 +94,4 @@ node make-doc.mjs demo-output/feature-doc.md "demo-output/<Feature>-feature-guid
 It embeds the screenshots and keeps headings, bullets, numbered lists and bold/italic. Check the result (page count, images present; open or render it if LibreOffice is available). Do not hand over only the `.md`.
 
 ## 9. Deliver
-Tell the user where `demo-output/` is: `demo.mp4` to share, the **Word guide `<Feature>-feature-guide.docx`** (with use cases; `feature-doc.md` is its source), `index.html` as a one-page view. Give a 5-line summary of the feature and list anything you blurred, skipped or are unsure about.
+Tell the user where `demo-output/` is: `demo.mp4` to share, the **Word guide `<Feature>-feature-guide.docx`** (with use cases; `feature-doc.md` is its source), `index.html` as a one-page view. Give a 5-line summary of the feature and list anything you blurred, skipped, are unsure about (e.g. \"coming soon\" items), and **every test record you created** (so the user can remove it).
