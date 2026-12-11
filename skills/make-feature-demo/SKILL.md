@@ -47,14 +47,26 @@ Structure for a full feature video: title slide, then one step per screen (capti
 
 Writing rules: lead with what the customer gains, not UI trivia; captions under ~8 words; narration conversational; no internal jargon.
 
-## 5. Build
+## 5. Depth rules (important: be detailed, explain everything)
+The audience has never seen the feature. For **every** screen, tab, dialog and setting you visit:
+- Add a `details` card with 3-5 bullets naming the real controls/fields and their **exact defaults and limits** read from the screen (numbers, ranges, option names).
+- Write a `narration` of 2-4 sentences that says what it is, what each important control does, and why it helps the customer. Do not just say "click X".
+- Zoom (`target`) on the element you are explaining, and cover the whole feature: overview, setup/onboarding, each main area, settings/limits/safety, integrations (API, webhooks...), usage/billing, then wrap-up.
+- Visit read-only. Open dialogs/wizards to show them, but never submit, create, delete or change data unless the user explicitly asked.
+- Blur private data (other people's names/emails, keys, balances) with `blur`; skip pages that are mostly private (e.g. audit logs with names).
+- Never guess. If you did not see it on screen, do not claim it. Use cases are examples, say so.
+
+## 6. Build
 ```bash
 node make-demo.mjs storyboard.json ./demo-output
 ```
-Outputs `demo.mp4` (cursor, highlight, zoom, caption, voice-over), `steps.md`, `index.html`, `step-XX.png`.
+Outputs `demo.mp4` (cursor, highlight, zoom, caption, details cards, voice-over), `steps.md`, `index.html`, `step-XX.png`. A full feature video is typically 15-25 steps and 3-6 minutes. Run it in the background if it may take over 2 minutes.
 
-## 6. Check before handing over
-Open a few `step-XX.png` and confirm the right element is highlighted and no private data (emails, phone numbers, keys, customer names) is visible. If something is wrong, fix the storyboard and rebuild. Never hand over an unchecked video.
+## 7. Check before handing over
+Look at a contact sheet or several `step-XX.png`: right element highlighted, details card readable and not covering the key area, nothing private visible, chat widgets hidden. Fix the storyboard and rebuild if not. Never hand over an unchecked video.
 
-## 7. Deliver
-Tell the user where `demo-output/` is, and suggest sharing `demo.mp4` (Drive/Slack) or `index.html`. Show the `steps.md` text so they can paste it in an email or doc.
+## 8. Write the feature document (always, after the video)
+Fill `templates/feature-doc-template.md` and save it as `demo-output/feature-doc.md` (use the same screenshots `step-XX.png`). It must contain: what it is, benefits, a walkthrough of every section in video order with exact defaults/limits, getting-started steps, **use cases** (who, situation, how the feature is used, result), limits/costs, a short sales FAQ and where to find it. Base every fact on what you saw; mark unknowns "to confirm". If the user wants a Word/PDF/Google Doc, convert `feature-doc.md` with the matching skill.
+
+## 9. Deliver
+Tell the user where `demo-output/` is: `demo.mp4` to share, `feature-doc.md` as the written guide (with use cases), `index.html` as a one-page view. Give a 5-line summary of the feature and list anything you blurred, skipped or are unsure about.
