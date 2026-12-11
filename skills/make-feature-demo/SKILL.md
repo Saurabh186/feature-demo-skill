@@ -65,8 +65,14 @@ Outputs `demo.mp4` (cursor, highlight, zoom, caption, details cards, voice-over)
 ## 7. Check before handing over
 Look at a contact sheet or several `step-XX.png`: right element highlighted, details card readable and not covering the key area, nothing private visible, chat widgets hidden. Fix the storyboard and rebuild if not. Never hand over an unchecked video.
 
-## 8. Write the feature document (always, after the video)
-Fill `templates/feature-doc-template.md` and save it as `demo-output/feature-doc.md` (use the same screenshots `step-XX.png`). It must contain: what it is, benefits, a walkthrough of every section in video order with exact defaults/limits, getting-started steps, **use cases** (who, situation, how the feature is used, result), limits/costs, a short sales FAQ and where to find it. Base every fact on what you saw; mark unknowns "to confirm". If the user wants a Word/PDF/Google Doc, convert `feature-doc.md` with the matching skill.
+## 8. Write the feature document (always, as a Word file)
+The written guide must be delivered as **Word (.docx)**, not just Markdown.
+1. Fill `templates/feature-doc-template.md` and save it as `demo-output/feature-doc.md` (reference the screenshots as `![name](step-XX.png)`). It must contain: what it is, benefits, a walkthrough of every section in video order with exact defaults/limits, getting-started steps, **use cases** (who, situation, how the feature is used, result), limits/costs, a short sales FAQ and where to find it. Base every fact on what you saw; mark unknowns "to confirm".
+2. Convert it to Word with the bundled script:
+```bash
+node make-doc.mjs demo-output/feature-doc.md "demo-output/<Feature>-feature-guide.docx"
+```
+It embeds the screenshots and keeps headings, bullets, numbered lists and bold/italic. Check the result (page count, images present; open or render it if LibreOffice is available). Do not hand over only the `.md`.
 
 ## 9. Deliver
-Tell the user where `demo-output/` is: `demo.mp4` to share, `feature-doc.md` as the written guide (with use cases), `index.html` as a one-page view. Give a 5-line summary of the feature and list anything you blurred, skipped or are unsure about.
+Tell the user where `demo-output/` is: `demo.mp4` to share, the **Word guide `<Feature>-feature-guide.docx`** (with use cases; `feature-doc.md` is its source), `index.html` as a one-page view. Give a 5-line summary of the feature and list anything you blurred, skipped or are unsure about.

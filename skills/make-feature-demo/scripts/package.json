@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "docx": "^9.16.2",
     "ffmpeg-static": "^5.2.0",
     "playwright": "^1.50.0"
   }
