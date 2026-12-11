@@ -27,47 +27,57 @@ node launch-browser.mjs "<start url>" ./demo-profile 9222
 A visible Chromium opens. Ask the user to sign in there and **keep the window open**, then confirm. Put `"cdpUrl": "http://localhost:9222"` in the storyboard; `make-demo.mjs` attaches to that signed-in browser. Close it when done; do not commit `demo-profile`. (If the app uses persistent cookies, `"userDataDir"` also works.)
 
 ## 4. Explore, then write the storyboard
-Open the page (browser tools or Playwright) and work out the real click path with stable selectors (`text=...`, `[data-testid=...]`, roles). Keep it to 4-10 steps, one idea per step. Write a `storyboard.json`:
+The video is a **live recording of the browser**, not a slideshow: a visible cursor glides to each element, hovers it (real hover styles), it is highlighted, then the step really clicks / types / selects and the result is shown. So design every step as *show the element, explain it, use it, explain the result*.
+
+First open the page and work out the real click path with stable selectors (`text=...`, `[data-testid=...]`, roles). Then write `storyboard.json`:
 ```json
 {
   "title": "Bulk SMS scheduling",
   "voice": "Samantha",
+  "hide": ["#chat-widget"],
   "steps": [
-    {"goto": "https://app.example.com/campaigns", "caption": "Open Campaigns", "narration": "Start from the Campaigns page."},
-    {"target": "text=Schedule", "click": true, "caption": "Click Schedule", "narration": "Click Schedule to pick when the message goes out.", "zoom": 1.4},
-    {"target": "input[name=date]", "type": {"text": "2026-12-25"}, "caption": "Pick a date", "narration": "Choose any date and time."}
+    {"goto": "https://app.example.com/campaigns", "target": "text=Campaign name", "caption": "Name your campaign",
+     "narration": "Start by naming the campaign. We type a name your team will recognise.",
+     "type": {"text": "Diwali offer 2026", "enter": false},
+     "resultNarration": "The name shows up here and in the campaign list."},
+    {"target": "button:has-text('Schedule')", "click": true, "caption": "Schedule it",
+     "narration": "Click Schedule to choose when it goes out.", "resultCaption": "Scheduled for 25 Dec, 10:00",
+     "resultNarration": "The campaign now shows as Scheduled with the date we picked."}
   ]
 }
 ```
-Step fields: `goto`, `target` (element to highlight and zoom into), `click` (true = click target), `clickFirst` (click before the screenshot, so the shot shows the page you land on; use for navigation), `type` ({selector?, text}), `press`, `scroll`, `wait`, `settle`, `zoom`, `caption` (on-screen, short), `narration` (spoken, one friendly sentence). The action runs after the step's screenshot, so each step shows the state before it.
+Order of events in a step: the cursor glides to `target` and hovers, ring + caption + details card appear, `narration` is spoken while the cursor rests on it, then the real action runs (`click` / `type` / `select` / `press` / `scroll`), then `resultNarration` explains what changed.
 
-More step fields: `navClick` (click a nav link first, then `target` is the content element to zoom into; best for sidebar apps), `details` + `detailsTitle` (+ `detailsPos`: "right" default or "bottom": a white card with bullet points shown next to the zoomed area, use for every important screen), `blur` (selectors to blur in the screenshot, e.g. other people's emails/names), `highlight: false` (skip the ring when the clicked element disappears), `slide` ({kicker,title,bullets}: full-screen title / use-case / recap slide). Top-level `hide`: selectors to remove from every page (chat widgets, cookie banners).
+Step fields:
+- Navigation: `goto` (URL), `navClick` (click a nav link first, then `target` is the content element to explain), `clickFirst` (click `target` first, then explain the page you land on).
+- Element: `target` (selector to point at, hover and highlight), `highlight: false` (no ring; use when the element disappears after the click).
+- Actions: `click: true`, `type: {text, selector?, enter?, delay?}` (typed visibly, character by character; `selector` types into another field), `select: "option"`, `press: "Enter"`, `scroll: 500`, `settle` (ms to wait after), `wait`.
+- Words: `caption` (short, on screen), `narration` (spoken before the action), `resultCaption` + `resultNarration` (shown/spoken after the action), `details` + `detailsTitle` (+ `detailsPos`: "right" default or "bottom": white card with bullets), `slide` ({kicker,title,bullets}: full-screen title / use-case / recap slide).
+- Other: `blur` (selectors to blur, e.g. other people's emails), `zoom` (optional, max 1.2, gentle zoom toward the target), top-level `hide` (selectors removed from every page, e.g. chat widgets).
 
-Structure for a full feature video: title slide, then one step per screen (caption + 3-5 `details` bullets + narration that explains each field), then a "Use cases" slide and a recap slide. Only state facts you read on screen; mark use cases as examples.
-
-Writing rules: lead with what the customer gains, not UI trivia; captions under ~8 words; narration conversational; no internal jargon.
-
-## 5. Depth rules (important: be detailed, explain everything)
-The audience has never seen the feature. For **every** screen, tab, dialog and setting you visit:
-- Add a `details` card with 3-5 bullets naming the real controls/fields and their **exact defaults and limits** read from the screen (numbers, ranges, option names).
-- Write a `narration` of 2-4 sentences that says what it is, what each important control does, and why it helps the customer. Do not just say "click X".
-- Zoom (`target`) on the element you are explaining, and cover the whole feature: overview, setup/onboarding, each main area, settings/limits/safety, integrations (API, webhooks...), usage/billing, then wrap-up.
-- Visit read-only. Open dialogs/wizards to show them, but never submit, create, delete or change data unless the user explicitly asked.
-- Blur private data (other people's names/emails, keys, balances) with `blur`; skip pages that are mostly private (e.g. audit logs with names).
-- Never guess. If you did not see it on screen, do not claim it. Use cases are examples, say so.
+## 5. Depth and realism rules (important)
+The audience has never seen the feature. Every explanation needs a matching visual action: the viewer must never have to guess which element is being discussed.
+- **Point first, then explain.** Always set `target` for the thing you are talking about, so the cursor moves there and hovers before the words.
+- **Use real data, not empty screens.** Show the data that exists, enter realistic sample data (names, amounts, dates that make sense for the product) with `type`/`select`, click the real button, and show the result with `resultNarration`. Demonstrate the full workflow start to finish, not only the menus.
+- **Safe data rules.** Prefer read-only exploration. Only create, submit or delete real records when the user asked for it or the environment is clearly a test one; use obviously-sample values (e.g. "Demo Support Assistant") and tell the user what was created so they can remove it. Never type passwords, keys or real customer data. If unsure, ask first.
+- For every screen add a `details` card with 3-5 bullets naming the real controls and their **exact defaults and limits** read from the screen, and a narration of 2-4 sentences: what it is, what each important control does, why it helps. Never just say "click X".
+- Cover the whole feature: overview, setup/onboarding, each main area, settings/limits/safety, integrations (API, webhooks...), usage/billing, then wrap-up and use cases.
+- Natural pace: do not add extra `wait`; narration length sets the timing. Keep each narration under ~25 seconds.
+- Blur private data (other people's names/emails, keys, balances); skip pages that are mostly private.
+- Never guess. If you did not see it on screen, do not claim it. Mark use cases as examples.
 
 ## 6. Build
 ```bash
 node make-demo.mjs storyboard.json ./demo-output
 ```
-Outputs `demo.mp4` (cursor, highlight, zoom, caption, details cards, voice-over), `steps.md`, `index.html`, `step-XX.png`. A full feature video is typically 15-25 steps and 3-6 minutes. Run it in the background if it may take over 2 minutes.
+Outputs `demo.mp4` (live recording: moving cursor, hover, highlight, real actions, captions, details cards, voice-over), `steps.md`, `index.html`, `step-XX.png` (hover state) and `step-XX-result.png` (after the action). A full feature video is typically 15-25 steps and 3-6 minutes. Run it in the background if it may take over 2 minutes.
 
 ## 7. Check before handing over
-Look at a contact sheet or several `step-XX.png`: right element highlighted, details card readable and not covering the key area, nothing private visible, chat widgets hidden. Fix the storyboard and rebuild if not. Never hand over an unchecked video.
+Check the motion, not just stills: make a contact sheet of the video (`ffmpeg -i demo.mp4 -vf "fps=1/2,scale=426:-1,tile=4x4" -frames:v 1 sheet.png`, using the ffmpeg in `node_modules/ffmpeg-static`) and confirm the cursor travels to each element, the ring is on the element being explained, typed text appears and results change. Also check details cards are readable, nothing private is visible and chat widgets are hidden. Fix the storyboard and rebuild if not. Never hand over an unchecked video.
 
 ## 8. Write the feature document (always, as a Word file)
 The written guide must be delivered as **Word (.docx)**, not just Markdown.
-1. Fill `templates/feature-doc-template.md` and save it as `demo-output/feature-doc.md` (reference the screenshots as `![name](step-XX.png)`). It must contain: what it is, benefits, a walkthrough of every section in video order with exact defaults/limits, getting-started steps, **use cases** (who, situation, how the feature is used, result), limits/costs, a short sales FAQ and where to find it. Base every fact on what you saw; mark unknowns "to confirm".
+1. Fill `templates/feature-doc-template.md` and save it as `demo-output/feature-doc.md` (use `step-XX.png` for the element and `step-XX-result.png` for the result after an action). It must contain: what it is, benefits, a walkthrough of every section in video order with exact defaults/limits, getting-started steps, **use cases** (who, situation, how the feature is used, result), limits/costs, a short sales FAQ and where to find it. Base every fact on what you saw; mark unknowns "to confirm".
 2. Convert it to Word with the bundled script:
 ```bash
 node make-doc.mjs demo-output/feature-doc.md "demo-output/<Feature>-feature-guide.docx"

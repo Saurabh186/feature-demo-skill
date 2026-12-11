@@ -278,7 +278,7 @@ marks.forEach((m, k) => {
   if (m.rect && m.zoom > 1.001) {
     const z = m.zoom;
     // keep the caption bar (bottom) and the details card (right) inside the zoomed window
-    const cx = Math.max(m.rect.x + m.rect.w / 2, m.details ? W - 14 - W / (2 * z) : 0);
+    const cx = Math.max(m.rect.x + m.rect.w / 2, m.details ? W - 40 - W / (2 * z) : 0);
     const cy = Math.max(m.rect.y + m.rect.h / 2, H - 20 - H / (2 * z));
     const zt = `(1+(${z}-1)*max(0,min(1,min(t/1.1,(${T.toFixed(2)}-t)/0.7))))`;
     vf = `scale=w='trunc(${W}*${zt}/2)*2':h='trunc(${H}*${zt}/2)*2':eval=frame,crop=${W}:${H}:x='max(0,min(in_w-${W},${cx.toFixed(1)}*in_w/${W}-${W / 2}))':y='max(0,min(in_h-${H},${cy.toFixed(1)}*in_h/${H}-${H / 2}))'`;
